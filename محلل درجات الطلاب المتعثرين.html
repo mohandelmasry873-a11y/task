@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محلل درجات الطلاب المتعثرين</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef3f1; --surface:#ffffff; --ink:#16302b; --muted:#5b7068; --line:#d5e0db;
+  --brand:#0f6b5c; --brand-ink:#ffffff; --warn-bg:#fff3d6; --warn-ink:#7a4b00; --ok:#0f6b5c; --danger:#b3261e;
+  --head:#e3eee9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a17; --surface:#16251f; --ink:#e4efea; --muted:#9bb2a8; --line:#2a3d35;
+    --brand:#3fbfa6; --brand-ink:#06201a; --warn-bg:#3a2f12; --warn-ink:#f3cf80; --ok:#3fbfa6; --danger:#ff8a80; --head:#1d3029;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a17; --surface:#16251f; --ink:#e4efea; --muted:#9bb2a8; --line:#2a3d35;
+  --brand:#3fbfa6; --brand-ink:#06201a; --warn-bg:#3a2f12; --warn-ink:#f3cf80; --ok:#3fbfa6; --danger:#ff8a80; --head:#1d3029;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Tajawal",Tahoma,Arial,sans-serif;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding:28px 16px 48px}
+header{margin-bottom:22px}
+h1{margin:0 0 4px;font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:800;color:var(--brand)}
+header p{margin:0;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.card h2{margin:0 0 14px;font-size:1.2rem;font-weight:700}
+form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+label{display:block;font-weight:500;margin-bottom:6px;font-size:.95rem}
+input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:9px;padding:11px 22px;background:var(--brand);color:var(--brand-ink)}
+button:hover{filter:brightness(1.08)}
+button.ghost{background:transparent;color:var(--danger);border:1.5px solid var(--line);padding:6px 12px;font-weight:500}
+#msg{min-height:1.4em;margin:10px 0 0;font-size:.92rem;color:var(--danger)}
+#msg.ok{color:var(--ok)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:480px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
+th{background:var(--head);font-weight:700;font-size:.92rem}
+tbody tr.low td{background:var(--warn-bg);color:var(--warn-ink)}
+.empty{color:var(--muted);text-align:center;padding:18px 0}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.82rem;font-weight:500;background:var(--head)}
+.tag.cap{background:var(--warn-bg);color:var(--warn-ink)}
+.grade{display:inline-block;min-width:2em;text-align:center;font-weight:800;padding:2px 10px;border-radius:8px;background:var(--head);color:var(--brand)}
+.grade.F{color:var(--danger)}
+.note{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.summary span{background:var(--head);padding:4px 12px;border-radius:8px;font-size:.92rem}
+.new{font-weight:800;color:var(--ok)}
+.legend{display:flex;gap:10px;flex-wrap:wrap}
+.legend span{background:var(--head);padding:6px 12px;border-radius:8px;font-size:.92rem}
+@media(max-width:640px){form{grid-template-columns:1fr}button[type=submit]{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>محلل درجات الطلاب المتعثرين</h1>
+    <p>أضف الطلاب، وسيعرض البرنامج المتعثرين منهم (من 50 إلى أقل من 60) مع المتوسط الجديد والتقدير بعد درجات الرأفة.</p>
+  </header>
+
+  <section class="card" aria-labelledby="addTitle">
+    <h2 id="addTitle">إضافة طالب</h2>
+    <form id="f" novalidate>
+      <div>
+        <label for="sid">رقم الطالب (ID)</label>
+        <input id="sid" inputmode="numeric" placeholder="مثال: 1001" autocomplete="off">
+      </div>
+      <div>
+        <label for="avg">متوسط الدرجات (Average)</label>
+        <input id="avg" type="number" min="0" max="100" step="0.01" placeholder="من 0 إلى 100">
+      </div>
+      <button type="submit">إضافة</button>
+    </form>
+    <p id="msg" role="status"></p>
+  </section>
+
+  <section class="card" aria-labelledby="keyTitle">
+    <h2 id="keyTitle">جدول التقديرات (النجاح من 60)</h2>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card" aria-labelledby="listTitle">
+    <h2 id="listTitle">قائمة الطلاب</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>رقم الطالب</th><th>متوسط الدرجات</th><th>التقدير</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="all"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="resTitle">
+    <h2 id="resTitle">الطلاب المتعثرون (من 50 إلى أقل من 60)</h2>
+    <p class="note">تضاف 5 درجات رأفة لكل طالب متعثر، بشرط ألا يتجاوز المتوسط النهائي 60.</p>
+    <div class="summary" id="sum"></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>رقم الطالب</th><th>المتوسط الحالي</th><th>الرأفة المضافة</th><th>المتوسط الجديد</th><th>التقدير الجديد</th></tr></thead>
+        <tbody id="res"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+var students = [];
+var GRACE = 5, PASS = 60, STRUGGLE_MIN = 50;
+var GRADES = [
+  { min: 90, letter: "A", name: "امتياز" },
+  { min: 80, letter: "B", name: "جيد جدًا" },
+  { min: 70, letter: "C", name: "جيد" },
+  { min: 60, letter: "D", name: "مقبول" },
+  { min: 0,  letter: "F", name: "راسب" }
+];
+var $ = function(id){ return document.getElementById(id); };
+var fmt = function(n){ return Number(n.toFixed(2)).toString(); };
+var esc = function(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+};
+
+function gradeOf(avg){
+  for (var i = 0; i < GRADES.length; i++){ if (avg >= GRADES[i].min) return GRADES[i]; }
+  return GRADES[GRADES.length - 1];
+}
+function gradeTag(avg){
+  var g = gradeOf(avg);
+  return "<span class='grade " + g.letter + "'>" + g.letter + "</span> <small>" + g.name + "</small>";
+}
+function isStruggling(avg){ return avg >= STRUGGLE_MIN && avg < PASS; }
+
+function say(text, ok){ var m = $("msg"); m.textContent = text; m.className = ok ? "ok" : ""; }
+
+function renderLegend(){
+  $("legend").innerHTML = GRADES.map(function(g, i){
+    var top = i === 0 ? 100 : GRADES[i - 1].min;
+    var range = i === 0 ? g.min + " فأكثر" : (i === GRADES.length - 1 ? "أقل من " + top : "من " + g.min + " إلى أقل من " + top);
+    return "<span><b>" + g.letter + "</b> — " + g.name + " (" + range + ")</span>";
+  }).join("");
+}
+
+function render(){
+  var all = $("all"), res = $("res");
+  all.innerHTML = ""; res.innerHTML = "";
+
+  if (!students.length){
+    all.innerHTML = '<tr><td colspan="5" class="empty">لا يوجد طلاب بعد. أضف أول طالب من النموذج أعلاه.</td></tr>';
+  }
+  students.forEach(function(s, i){
+    var struggling = isStruggling(s.avg);
+    var tr = document.createElement("tr");
+    if (struggling) tr.className = "low";
+    var status = s.avg >= PASS ? "ناجح" : struggling ? "متعثر" : "راسب";
+    tr.innerHTML = "<td>" + esc(s.id) + "</td><td>" + fmt(s.avg) + "</td><td>" + gradeTag(s.avg) +
+      "</td><td><span class='tag'>" + status + "</span></td>";
+    var td = document.createElement("td");
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "ghost"; b.textContent = "حذف";
+    b.onclick = function(){ students.splice(i, 1); render(); say("تم حذف الطالب.", true); };
+    td.appendChild(b); tr.appendChild(td); all.appendChild(tr);
+  });
+
+  var low = students.filter(function(s){ return isStruggling(s.avg); });
+  var capped = 0;
+  low.forEach(function(s){
+    var raw = s.avg + GRACE, now = Math.min(raw, PASS), added = now - s.avg;
+    if (raw > PASS) capped++;
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + esc(s.id) + "</td><td>" + fmt(s.avg) + "</td><td>+" + fmt(added) +
+      (raw > PASS ? " <span class='tag cap'>وصل للحد الأقصى 60</span>" : "") +
+      "</td><td class='new'>" + fmt(now) + "</td><td>" + gradeTag(now) + "</td>";
+    res.appendChild(tr);
+  });
+  if (!low.length){
+    res.innerHTML = '<tr><td colspan="5" class="empty">لا يوجد طلاب متعثرون حاليًا.</td></tr>';
+  }
+  $("sum").innerHTML = "<span>إجمالي الطلاب: " + students.length + "</span><span>المتعثرون: " +
+    low.length + "</span><span>وصلوا للحد الأقصى 60: " + capped + "</span>";
+}
+
+$("f").addEventListener("submit", function(e){
+  e.preventDefault();
+  var id = $("sid").value.trim(), raw = $("avg").value.trim(), avg = parseFloat(raw);
+  if (!id) return say("اكتب رقم الطالب.");
+  if (raw === "" || isNaN(avg)) return say("اكتب متوسط الدرجات كرقم.");
+  if (avg < 0 || avg > 100) return say("المتوسط لازم يكون بين 0 و 100.");
+  if (students.some(function(s){ return s.id === id; })) return say("رقم الطالب " + id + " موجود بالفعل.");
+  students.push({ id: id, avg: avg });
+  $("f").reset(); $("sid").focus();
+  render(); say("تمت إضافة الطالب " + id + ".", true);
+});
+
+renderLegend();
+render();
+</script>
+</body>
+</html>
